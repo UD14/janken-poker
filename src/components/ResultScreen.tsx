@@ -1,5 +1,5 @@
 import React from 'react';
-import { type Hand, type Result, type PokerHandName, type GameMode, evaluatePokerHand } from '../utils/logic';
+import { type Hand, type Result, type PokerHandName, type GameMode, evaluatePokerHand, ROUND_POINTS } from '../utils/logic';
 
 interface ResultScreenProps {
     mode: GameMode;
@@ -20,6 +20,7 @@ const HAND_ICONS: Record<Hand, string> = {
 };
 
 const ResultScreen: React.FC<ResultScreenProps> = ({
+    mode,
     playerHistory,
     cpuHistory,
     roundResults,
@@ -29,31 +30,24 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
     onRestart,
     onBackToTitle,
 }) => {
-    const winCount = roundResults.filter((r) => r === 'win').length;
-    const drawCount = roundResults.filter((r) => r === 'draw').length;
-    const loseCount = roundResults.filter((r) => r === 'lose').length;
-
-    // CPUのポーカー役も判定
+    // CPUのポーカー役とスコアを判定
     const cpuPokerHand = evaluatePokerHand(cpuHistory);
+    
+    // CPUのラウンドポイント計算（プレイヤーの逆）
+    const cpuRoundPoints = roundResults.reduce((sum, r) => {
+        if (r === 'lose') return sum + ROUND_POINTS[mode].win;
+        if (r === 'draw') return sum + ROUND_POINTS[mode].draw;
+        return sum;
+    }, 0);
+    const cpuTotalScore = cpuRoundPoints + cpuPokerHand.score;
+
+    // 最終勝敗
+    const gameResult = totalScore > cpuTotalScore ? 'win' : totalScore < cpuTotalScore ? 'lose' : 'draw';
 
     return (
         <div className="glass-card animate-in text-center" style={{ gap: '1.2rem', display: 'flex', flexDirection: 'column', width: '100%', maxWidth: '100%' }}>
-            <h2 style={{ fontSize: '1.8rem', color: 'var(--accent)', marginBottom: '0.5rem' }}>RESULT</h2>
-
-            {/* Win/Loss Stats */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
-                <div className="flex-center" style={{ flexDirection: 'column' }}>
-                    <span style={{ fontSize: '1.2rem', fontWeight: '800', color: '#10b981' }}>{winCount}</span>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>WIN</span>
-                </div>
-                <div className="flex-center" style={{ flexDirection: 'column' }}>
-                    <span style={{ fontSize: '1.2rem', fontWeight: '800', color: '#94a3b8' }}>{drawCount}</span>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>DRAW</span>
-                </div>
-                <div className="flex-center" style={{ flexDirection: 'column' }}>
-                    <span style={{ fontSize: '1.2rem', fontWeight: '800', color: '#ef4444' }}>{loseCount}</span>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>LOSE</span>
-                </div>
+            <div className={`status-badge badge-${gameResult}`} style={{ fontSize: '1.5rem', padding: '0.8rem', alignSelf: 'center', width: '100%' }}>
+                {gameResult === 'win' ? '🏆 YOU WIN!' : gameResult === 'draw' ? '🤝 DRAW' : '💀 YOU LOSE...'}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -82,22 +76,26 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
                         ))}
                     </div>
                     <p style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{cpuPokerHand.name}</p>
-                    <p style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--text-muted)' }}>({cpuPokerHand.score} pt)</p>
+                    <p style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--secondary)' }}>{cpuTotalScore} pt</p>
                 </div>
             </div>
 
-            <div className="grid" style={{ gap: '0.5rem' }}>
+            <div className="grid" style={{ gap: '0.4rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.4rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    <span>SCORE BREAKDOWN</span>
+                    <span>YOU vs CPU</span>
+                </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.6rem 1rem', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', fontSize: '0.9rem' }}>
-                    <span>ラウンドポイント</span>
-                    <span>{totalRoundScore} pt</span>
+                    <span>ラウンド</span>
+                    <span>{totalRoundScore} vs {cpuRoundPoints}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.6rem 1rem', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', fontSize: '0.9rem' }}>
                     <span>役ボーナス</span>
-                    <span>{pokerHand.score} pt</span>
+                    <span>{pokerHand.score} vs {cpuPokerHand.score}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.8rem 1rem', background: 'var(--primary)', borderRadius: '12px', marginTop: '0.4rem', fontWeight: 'bold', fontSize: '1.1rem' }}>
-                    <span>総合スコア</span>
-                    <span>{totalScore} pt</span>
+                    <span>TOTAL</span>
+                    <span>{totalScore} vs {cpuTotalScore}</span>
                 </div>
             </div>
 
